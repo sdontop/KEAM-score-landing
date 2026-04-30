@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>KeamScoreCalculator — Accurate Score Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-0: #06080F;
+    --bg-1: #0B0F1A;
+    --bg-2: #0F1525;
+    --line: rgba(120, 160, 220, 0.08);
+    --line-2: rgba(120, 160, 220, 0.14);
+    --ink: #E6ECF7;
+    --ink-dim: #8A93A8;
+    --ink-mute: #525B70;
+    --cyan: #22D3EE;
+    --cyan-dim: #0EA5C7;
+    --violet: #7C3AED;
+    --violet-soft: #A78BFA;
+    --warn: #FBBF24;
+    --grid: rgba(34, 211, 238, 0.06);
+    --glow-cyan: 0 0 0 1px rgba(34,211,238,.35), 0 0 24px rgba(34,211,238,.25), 0 0 60px rgba(34,211,238,.18);
+    --font-display: "Space Grotesk", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --font-body: "Geist", "Space Grotesk", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; scroll-behavior: smooth; }
+  body {
+    background: var(--bg-1);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* FIXED: Added pointer-events: none to ensure backgrounds don't block clicks */
+  .bg-grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 30%, black 30%, transparent 80%);
+  }
+  .bg-glow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .bg-glow::before, .bg-glow::after { content: ""; position: absolute; border-radius: 50%; filter: blur(120px); opacity: .55; }
+  .bg-glow::before { width: 720px; height: 720px; background: #22D3EE; top: -260px; left: -180px; opacity: .18; }
+  .bg-glow::after { width: 600px; height: 600px; background: #7C3AED; top: 200px; right: -180px; opacity: .22; }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 2; }
+
+  /* NAVIGATION */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(11, 15, 26, 0.65); border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 13px; color: var(--ink); text-decoration: none;}
+  .logo-mark { width: 28px; height: 28px; background: linear-gradient(135deg, var(--cyan), var(--violet)); border-radius: 6px; display: grid; place-items: center; box-shadow: var(--glow-cyan); }
+  .logo-mark::before { content: "K"; font-family: var(--font-display); font-weight: 700; color: var(--bg-0); font-size: 16px; }
+
+  /* HERO */
+  .hero { padding: 100px 0 60px; }
+  .hero h1 { font-family: var(--font-display); font-size: clamp(40px, 6.6vw, 84px); line-height: 1.02; letter-spacing: -0.03em; font-weight: 600; margin: 14px 0 24px; }
+  .hero h1 .grad { background: linear-gradient(120deg, var(--cyan) 0%, var(--violet-soft) 50%, var(--violet) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.lede { font-size: 19px; max-width: 620px; color: var(--ink-dim); line-height: 1.5; margin: 0 0 36px; }
+
+  /* ACCESS BOX */
+  .access-box {
+    background: linear-gradient(145deg, rgba(15,21,37,0.8), rgba(6,8,15,0.9));
+    border: 1px solid var(--line-2); border-radius: 24px; padding: 40px;
+    max-width: 800px; margin: 40px 0; position: relative; overflow: hidden;
+    z-index: 10;
+  }
+  .access-box::after { content: ""; position: absolute; top: 0; right: 0; width: 200px; height: 200px; background: var(--cyan); filter: blur(120px); opacity: 0.1; }
+  .access-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; margin-top: 24px; position: relative; z-index: 11; }
+  @media (max-width: 600px) { .access-form { grid-template-columns: 1fr; } }
+  
+  .input-group { position: relative; }
+  .input-group label { position: absolute; top: -10px; left: 12px; font-family: var(--font-mono); font-size: 10px; color: var(--cyan); background: var(--bg-1); padding: 0 6px; }
+  .access-input {
+    width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--line-2);
+    border-radius: 10px; padding: 14px 16px; color: #fff; font-family: var(--font-mono); font-size: 14px;
+  }
+  .access-input:focus { outline: none; border-color: var(--cyan); background: rgba(34,211,238,0.05); }
+
+  .btn-primary {
+    background: linear-gradient(180deg, var(--cyan) 0%, var(--cyan-dim) 100%);
+    color: var(--bg-0); padding: 14px 28px; border-radius: 10px; border: 0;
+    font-family: var(--font-display); font-weight: 600; cursor: pointer; box-shadow: var(--glow-cyan);
+    position: relative; z-index: 12; transition: all 0.2s ease;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(1px); }
+
+  /* SCORE PREVIEW */
+  section.block { padding: 100px 0; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyan); margin-bottom: 18px; }
+  .eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--cyan); }
+  
+  .card { background: linear-gradient(180deg, rgba(15,21,37,0.95), rgba(11,15,26,0.95)); border: 1px solid var(--line-2); border-radius: 16px; padding: 32px; }
+  .score-num { font-family: var(--font-display); font-weight: 600; font-size: 92px; line-height: 1; background: linear-gradient(180deg, #fff 0%, var(--cyan) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-den { font-family: var(--font-mono); font-size: 22px; color: var(--ink-mute); }
+  
+  .analysis-item { display: flex; justify-content: space-between; align-items: center; padding: 14px; background: rgba(255,255,255,0.03); border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; }
+  .analysis-item span { font-family: var(--font-mono); font-size: 13px; color: var(--ink-dim); }
+  .analysis-item b { font-family: var(--font-mono); font-size: 16px; }
+
+  /* STEPS */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+  .step { padding: 32px; border-radius: 16px; border: 1px solid var(--line-2); background: rgba(15,21,37,0.4); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark"></div>
+      <span><b>KeamScoreCalculator</b></span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Know your <span class="grad">KEAM 2026</span><br/>score in seconds.</h1>
+    <p class="lede">The most accurate automated scoring engine for KEAM. Upload your response sheet and get an instant breakdown of your performance.</p>
+
+    <!-- EARLY ACCESS BOX -->
+    <div class="access-box" id="notify">
+      <div class="eyebrow"> Get notified when we go live</div>
+      <h3 style="font-family: var(--font-display); font-size: 24px; margin: 8px 0;">Get notified when we go live</h3>
+      
+      <form action="https://formspree.io/f/meenqkzl" method="POST" class="access-form">
+        <div class="input-group">
+          <label>EMAIL ADDRESS</label>
+          <input type="email" name="email" class="access-input" required placeholder="name@example.com">
+        </div>
+        <div class="input-group">
+          <label>PHONE (OPTIONAL)</label>
+          <input type="tel" name="phone" class="access-input" placeholder="+91 00000 00000">
+        </div>
+
+        <input type="hidden" name="_subject" value="New KEAM Signup">
+        <!-- Removed _next for testing to ensure Formspree's default submission works first -->
+
+        <button type="submit" class="btn-primary">Notify Me</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="eyebrow">Analysis Report</div>
+    <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px;">
+      <div class="card">
+        <div class="eyebrow">Calculated Score</div>
+        <div class="score-num">442<span class="score-den">/ 600</span></div>
+        <p style="font-family: var(--font-mono); font-size: 12px; color: var(--ink-mute); margin-top: 20px;">Based on +4 / -1 Marking Scheme</p>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Question Breakdown</div>
+        <div class="analysis-item"><span>Correct Attempts</span><b style="color: var(--cyan);">118</b></div>
+        <div class="analysis-item"><span>Wrong Attempts</span><b style="color: var(--warn);">30</b></div>
+        <div class="analysis-item"><span>Unattempted</span><b style="color: var(--ink-mute);">2</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="eyebrow">Process</div>
+    <div class="steps">
+      <div class="step">
+        <span style="color: var(--cyan); font-family: var(--font-mono); font-size: 11px;">01</span>
+        <h3 style="font-family: var(--font-display);">Upload PDF</h3>
+        <p style="color: var(--ink-dim); font-size: 14px;">Simply upload the PDF response sheet you received from CEE Kerala.</p>
+      </div>
+      <div class="step">
+        <span style="color: var(--cyan); font-family: var(--font-mono); font-size: 11px;">02</span>
+        <h3 style="font-family: var(--font-display);">Automated Analysis</h3>
+        <p style="color: var(--ink-dim); font-size: 14px;">Our algorithm matches your answers against the official key in milliseconds.</p>
+      </div>
+      <div class="step">
+        <span style="color: var(--cyan); font-family: var(--font-mono); font-size: 11px;">03</span>
+        <h3 style="font-family: var(--font-display);">Detailed Score</h3>
+        <p style="color: var(--ink-dim); font-size: 14px;">Get your final score out of 600 with a precise correct/wrong count.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer style="padding: 60px 0; border-top: 1px solid var(--line); margin-top: 40px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--ink-mute);">
+  <div class="wrap">© 2026 KeamScoreCalculator · Not affiliated with CEE Kerala</div>
+</footer>
+
+</body>
+</html>
